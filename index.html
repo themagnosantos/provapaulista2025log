@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prova Paulista - Logística</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal: #0d8c74; --teal-dark: #0a6e5c; --teal-light: #e6f5f2;
+      --navy: #0d1f2d; --navy-mid: #1a3044; --gold: #e8a020;
+      --red: #c0392b; --green: #1a8a5a; --off-white: #f7f9fb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--off-white); color: var(--navy); overflow: hidden; height: 100vh; }
+    h1, h2, h3, .serif { font-family: 'DM Serif Display', serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    
+    .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; overflow-y: auto; background: var(--off-white); }
+    .screen.active { display: flex; flex-direction: column; }
+    
+    /* Screen 1: Start */
+    #scr-start { background: linear-gradient(135deg, var(--navy), var(--navy-mid)); color: white; justify-content: center; align-items: center; }
+    .glass-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 2rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); max-width: 600px; width: 90%; text-align: center; }
+    .glass-card h1 { color: var(--teal-light); margin-bottom: 5px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0; }
+    .stat-box { background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; }
+    .stat-box span { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #aaa; }
+    .stat-box strong { font-size: 1.5rem; color: var(--teal-light); }
+    .rules-block { border: 1px solid var(--gold); padding: 1rem; border-radius: 8px; margin-bottom: 2rem; text-align: left; font-size: 0.9rem; background: rgba(232, 160, 32, 0.1); }
+    .rules-block ul { margin-left: 1.5rem; margin-top: 0.5rem; }
+    .btn-start { background: var(--teal); color: white; border: none; padding: 1rem 2rem; font-size: 1.1rem; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.3s; display: inline-flex; align-items: center; gap: 10px; }
+    .btn-start:hover { background: var(--teal-dark); transform: translateY(-2px); }
+    .credit { margin-top: 2rem; font-size: 0.8rem; opacity: 0.7; }
+    
+    /* Screen 2: Exam */
+    .topbar { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 10; position: sticky; top: 0; }
+    .topbar-center { display: flex; gap: 20px; align-items: center; }
+    .topbar-right { display: flex; gap: 15px; align-items: center; }
+    .timer { font-weight: bold; padding: 5px 10px; background: var(--off-white); border-radius: 6px; }
+    .btn-submit { background: var(--teal); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-submit:hover { background: var(--teal-dark); }
+    .exam-layout { display: flex; flex: 1; overflow: hidden; }
+    .sidebar { width: 200px; background: white; border-right: 1px solid #eee; padding: 20px; overflow-y: auto; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+    .q-btn { width: 100%; aspect-ratio: 1; border: 1px solid #ccc; background: white; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .q-btn.answered { background: var(--teal-light); border-color: var(--teal); color: var(--teal-dark); }
+    .q-btn.active { border: 2px solid var(--navy); transform: scale(1.1); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    .main-area { flex: 1; padding: 30px; overflow-y: auto; display: flex; justify-content: center; }
+    .q-card { background: white; max-width: 800px; width: 100%; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+    .q-header { background: var(--navy); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 10px 10px 0 0; }
+    .q-tag { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
+    .q-body { padding: 30px; flex: 1; }
+    .q-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .option { border: 1px solid #ddd; padding: 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; gap: 15px; align-items: flex-start; }
+    .option:hover { border-color: var(--teal); background: var(--teal-light); }
+    .option.selected { border-color: var(--teal); background: var(--teal); color: white; }
+    .opt-letter { font-weight: bold; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid currentColor; flex-shrink: 0; }
+    .q-footer { padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #fafafa; position: sticky; bottom: 0; z-index: 20; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); border-radius: 0 0 10px 10px; }
+    .btn-nav { padding: 8px 15px; border: 1px solid #ccc; background: white; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+    .btn-nav:hover { background: #eee; }
+    .progress-bar-wrap { height: 4px; background: #eee; width: 100%; }
+    .progress-bar { height: 100%; background: var(--teal); width: 0%; transition: width 1s linear, background-color 0.3s; }
+    
+    .q-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    .q-table th { background: var(--navy); color: white; padding: 10px; border: 1px solid #ddd; }
+    .q-table td { padding: 10px; border: 1px solid #ddd; }
+    .q-table tr:nth-child(even) { background: #f9f9f9; }
+    .q-img-wrap { text-align: center; margin: 15px 0; }
+    .q-img-wrap img { max-width: 100%; border-radius: 8px; }
+    
+    /* Screen 3: Block */
+    #scr-block { background: var(--red); color: white; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+    #scr-block h1 { font-size: 3rem; margin-bottom: 20px; }
+    
+    /* Screen 4: Results */
+    #scr-results { padding: 40px; }
+    .res-header { max-width: 800px; margin: 0 auto; text-align: center; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .score-big { font-size: 5rem; color: var(--teal); font-weight: bold; line-height: 1; margin: 20px 0; }
+    .res-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px; }
+    .res-box { background: var(--off-white); padding: 15px; border-radius: 8px; }
+    .res-list { max-width: 800px; margin: 30px auto; display: flex; flex-direction: column; gap: 15px; }
+    .res-item { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .res-item-head { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fafafa; border-bottom: 1px solid #eee; }
+    .res-item-head:hover { background: #f0f0f0; }
+    .res-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; color: white; }
+    .badge-correct { background: var(--green); }
+    .badge-wrong { background: var(--red); }
+    .res-item-body { padding: 20px; display: none; }
+    .res-item-body.open { display: block; }
+    .just-box { background: rgba(232, 160, 32, 0.1); border-left: 4px solid var(--gold); padding: 15px; margin-top: 15px; border-radius: 0 8px 8px 0; }
+    .just-box h4 { color: var(--gold); margin-bottom: 5px; }
+    
+    /* Control Panel */
+    #admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); z-index: 100; justify-content: center; align-items: center; }
+    .admin-card { background: white; width: 600px; max-width: 90%; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .admin-head { background: var(--navy); color: white; padding: 15px 20px; display: flex; justify-content: space-between; }
+    .admin-tabs { display: flex; border-bottom: 1px solid #ddd; }
+    .tab-btn { flex: 1; padding: 15px; background: #f5f5f5; border: none; cursor: pointer; font-weight: bold; }
+    .tab-btn.active { background: white; border-bottom: 2px solid var(--teal); color: var(--teal); }
+    .tab-content { padding: 20px; display: none; max-height: 400px; overflow-y: auto; }
+    .tab-content.active { display: block; }
+    .q-row { display: flex; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+    .q-row.deleted { background: rgba(192,57,43,0.1); }
+    .q-row-tag { font-size: 0.8rem; padding: 2px 6px; border-radius: 4px; background: var(--navy-mid); color: white; }
+    .admin-foot { padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; }
+    
+    .msg-block { margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .msg-head { padding: 10px; font-weight: bold; }
+    .msg-head.yellow { background: var(--gold); color: white; }
+    .msg-head.red { background: var(--red); color: white; }
+    .msg-head.green { background: var(--green); color: white; }
+    .msg-body textarea { width: 100%; padding: 10px; border: none; resize: vertical; min-height: 60px; font-family: inherit; }
+    .emoji-row { padding: 5px 10px; background: #f9f9f9; border-top: 1px solid #eee; }
+    .emoji { cursor: pointer; padding: 2px; }
+    
+    /* Ped Toast */
+    #ped-toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background: white; padding: 15px 25px; border-radius: 30px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); z-index: 50; transition: 0.4s; font-weight: bold; display: flex; gap: 10px; align-items: center; border: 2px solid transparent; opacity: 0; pointer-events: none; }
+    #ped-toast.show { bottom: 80px; opacity: 1; pointer-events: auto; }
+    #ped-toast.yellow { border-color: var(--gold); box-shadow: 0 5px 20px rgba(232, 160, 32, 0.3); }
+    #ped-toast.red { border-color: var(--red); box-shadow: 0 5px 20px rgba(192, 57, 43, 0.3); }
+    #ped-toast.green { border-color: var(--green); box-shadow: 0 5px 20px rgba(26, 138, 90, 0.3); }
+
+    @media print {
+      .topbar, .sidebar, .btn-submit, #ped-toast, .q-footer { display: none !important; }
+      body { height: auto; overflow: visible; }
+      .screen { position: relative; height: auto; overflow: visible; display: block; }
+      .res-item-body { display: block !important; }
+      #scr-start, #scr-exam { break-after: page; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Start -->
+  <div id="scr-start" class="screen active">
+    <div class="glass-card">
+      <h2 style="color: var(--gold); margin-bottom: 10px;">PROVA PAULISTA</h2>
+      <h1 class="serif" id="ui-materia">LOGÍSTICA - 2ª Série EM</h1>
+      <p>1º Bimestre 2025 • Prof. Magno Santos</p>
+      
+      <div class="stats-grid">
+        <div class="stat-box"><span>Questões</span><strong id="ui-tot-q">10</strong></div>
+        <div class="stat-box"><span>Tempo Est.</span><strong id="ui-tot-m">30</strong><small> min</small></div>
+        <div class="stat-box"><span>Saídas Máx.</span><strong id="ui-tot-x">3</strong></div>
+      </div>
+      
+      <div class="rules-block">
+        <strong>⚠️ Regras Importantes:</strong>
+        <ul>
+          <li>A prova requer tela cheia automática contínua.</li>
+          <li>Atalhos de teclado e cliques com botão direito estão bloqueados.</li>
+          <li>Se houver 3 perdas de foco da janela, a prova será <strong>BLOQUEADA</strong>.</li>
+        </ul>
+      </div>
+      
+      <button class="btn-start" onclick="startExam(true)">
+        Entrar em Tela Cheia e Iniciar
+      </button>
+      <div class="credit">Sistema Exclusivo de Aplicação</div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Exam -->
+  <div id="scr-exam" class="screen">
+    <div class="topbar">
+      <div style="font-weight: bold; color: var(--teal-dark);">
+        <span style="background: var(--teal); color: white; padding: 2px 6px; border-radius: 4px; margin-right: 5px;">PP</span>
+        Logística
+      </div>
+      <div class="topbar-center">
+        <div>Questão <span id="ui-cur-q">1</span>/<span class="ui-tot-q-class">10</span></div>
+        <div class="timer mono" id="ui-timer">00:00:00</div>
+        <div style="font-size: 0.9rem; color: #666;" title="Tempo Médio por Questão">⌛ <span id="ui-avg-time" class="mono">00:00</span></div>
+        <div style="color: var(--red); font-weight: bold; font-size: 0.9rem;">Saídas: <span id="ui-exits">0</span>/3</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-submit" onclick="finishExam()">Enviar Prova</button>
+      </div>
+    </div>
+    
+    <div class="progress-bar-wrap"><div class="progress-bar" id="ui-progress"></div></div>
+    
+    <div class="exam-layout">
+      <div class="sidebar">
+        <div style="font-size: 0.9rem; margin-bottom: 5px; color: #666;">Navegação</div>
+        <div style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px;">
+          <div style="color: var(--navy);"><span style="display:inline-block; width:10px; height:10px; background:var(--navy); border-radius:50%;"></span> Dia 1</div>
+          <div style="color: var(--teal);"><span style="display:inline-block; width:10px; height:10px; background:var(--teal); border-radius:50%;"></span> Dia 2</div>
+        </div>
+        <div class="btn-grid" id="ui-grid"></div>
+      </div>
+      
+      <div class="main-area">
+        <div class="q-card">
+          <div class="q-header">
+            <span class="q-tag" id="ui-q-tag">Dia 1 • Fundamentos</span>
+            <span class="serif" style="font-size: 1.2rem;">Questão <span id="ui-q-num">1</span></span>
+          </div>
+          <div class="q-body">
+            <div class="q-text" id="ui-q-text">Enunciado aqui</div>
+            <div class="options" id="ui-q-opts"></div>
+          </div>
+          <div class="q-footer">
+            <button class="btn-nav" id="btn-prev" onclick="navQ(-1)">Anterior</button>
+            <button class="btn-nav" id="btn-next" onclick="navQ(1)">Próxima</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Block -->
+  <div id="scr-block" class="screen">
+    <h1>🚫 PROVA BLOQUEADA 🚫</h1>
+    <p>O limite máximo de saídas da tela foi excedido.</p>
+    <p style="margin-top:20px;">Comunique o professor imediatamente.</p>
+  </div>
+
+  <!-- Screen 4: Results -->
+  <div id="scr-results" class="screen">
+    <div class="res-header">
+      <h2 class="serif">Relatório Final</h2>
+      <div class="score-big" id="ui-score">0%</div>
+      <div class="res-stats">
+        <div class="res-box"><div>Acertos</div><strong style="color:var(--green);" id="ui-res-ok">0</strong></div>
+        <div class="res-box"><div>Erros</div><strong style="color:var(--red);" id="ui-res-err">0</strong></div>
+        <div class="res-box"><div>Em Branco</div><strong style="color:#999;" id="ui-res-blk">0</strong></div>
+        <div class="res-box"><div>Tempo Total</div><strong class="mono" id="ui-res-time">00:00</strong></div>
+      </div>
+      <div style="margin-top:20px; font-size:0.9rem;">Média por Questão: <span id="ui-res-avg" class="mono"></span> | Mais lenta: <span id="ui-res-slow"></span></div>
+      <div style="margin-top: 25px; display: flex; gap: 15px; justify-content: center;">
+        <button class="btn-submit" onclick="window.print()">Imprimir PDF</button>
+        <button class="btn-submit" style="background:#444;" onclick="location.reload()">Preencher Novamente</button>
+      </div>
+    </div>
+    <div class="res-list" id="ui-res-list"></div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="admin-panel" onclick="if(event.target===this) toggleAdmin()">
+    <div class="admin-card">
+      <div class="admin-head">
+        <h3 class="serif">Painel do Professor (Ctrl+M)</h3>
+        <button style="background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;" onclick="toggleAdmin()">×</button>
+      </div>
+      <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchTab(1)">Excluir Questões</button>
+        <button class="tab-btn" onclick="switchTab(2)">Timer Pedagógico</button>
+      </div>
+      
+      <!-- Tab 1 -->
+      <div id="tab-1" class="tab-content active">
+        <p style="margin-bottom: 10px; font-size: 0.9rem; color: #666;">Selecione as questões que deseja remover desta versão da prova.</p>
+        <div id="admin-q-list"></div>
+      </div>
+      
+      <!-- Tab 2 -->
+      <div id="tab-2" class="tab-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+          <strong>Mensagens Dinâmicas</strong>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="ped-toggle" checked> Ativar Temporizador Motivação
+          </label>
+        </div>
+        
+        <div class="msg-block">
+          <div class="msg-head yellow">🟡 Fase de Atenção (> 1m30s nesta questão)</div>
+          <div class="msg-body"><textarea id="msg-warn">🚀 Bora, meu amigo! Você tem 3 minutos por questão — já passou metade!</textarea></div>
+          <div class="emoji-row"><span class="emoji" onclick="addEmoji('msg-warn','⏱️')">⏱️</span><span class="emoji" onclick="addEmoji('msg-warn','🚀')">🚀</span><span class="emoji" onclick="addEmoji('msg-warn','👀')">👀</span></div>
+        </div>
+        
+        <div class="msg-block">
+          <div class="msg-head red">🔴 Fase Crítica (> 2m30s nesta questão)</div>
+          <div class="msg-body"><textarea id="msg-danger">⚠️ Atenção! Últimos 30 segundos! Marque sua resposta e avance!</textarea></div>
+          <div class="emoji-row"><span class="emoji" onclick="addEmoji('msg-danger','⚠️')">⚠️</span><span class="emoji" onclick="addEmoji('msg-danger','🚨')">🚨</span><span class="emoji" onclick="addEmoji('msg-danger','⌛')">⌛</span></div>
+        </div>
+        
+        <div class="msg-block">
+          <div class="msg-head green">✅ Parabéns (Ao avançar antes de 1m30s)</div>
+          <div class="msg-body"><textarea id="msg-ok">✅ Excelente ritmo! Continue assim, campeão! 🏆</textarea></div>
+          <div class="emoji-row"><span class="emoji" onclick="addEmoji('msg-ok','✅')">✅</span><span class="emoji" onclick="addEmoji('msg-ok','🏆')">🏆</span><span class="emoji" onclick="addEmoji('msg-ok','🧠')">🧠</span></div>
+        </div>
+      </div>
+      
+      <div class="admin-foot" id="admin-foot-1">
+        <span id="preview-text" style="align-self:center; font-size:0.9rem; margin-right:auto;"></span>
+        <button class="btn-submit" onclick="generateNewHtml()">↓ Gerar HTML sem as questões marcadas</button>
+      </div>
+      <div class="admin-foot" id="admin-foot-2" style="display: none;">
+        <span style="align-self:center; font-size:0.8rem; margin-right:auto; color: #666;">As mensagens editadas entram em vigor instantaneamente nesta sessão.</span>
+        <button class="btn-submit" onclick="toggleAdmin()">Fechar Painel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ped-toast"></div>
+
+  <script id="exam-data">
+  // ════════════════════════════════════════
+  // 1. QUESTIONS DATA
+  // ════════════════════════════════════════
+  let QUESTIONS = [
+    {
+      "id": 1,
+      "day": "Dia 1",
+      "section": "Fundamentos da Logística",
+      "descriptor": "Identificar as atividades primárias e secundárias na cadeia de valor logística.",
+      "text": "Uma empresa de alimentos realizou um mapeamento completo de sua cadeia de valor logística para otimizar os processos e aumentar a eficiência operacional. Durante a análise, identificou atividades como o desenvolvimento tecnológico, as compras, o processamento de pedidos, o armazenamento de estoques, a distribuição física, o transporte de mercadorias, o controle de qualidade, a gestão de recursos humanos e o suporte administrativo. Essas atividades foram organizadas para garantir o fluxo eficiente de produtos e o apoio necessário à operação, contribuindo para reduzir custos e melhorar o atendimento ao cliente.<br><br>Considerando a situação descrita, as atividades primárias na cadeia de valor logística são:",
+      "options": [
+        "processamento de pedidos, estoques e transportes.",
+        "desenvolvimento tecnológico, transportes e gestão de recursos humanos.",
+        "recepção e armazenamento de matérias-primas, compras e marketing.",
+        "armazenamento de matérias-primas, suporte administrativo e distribuição física.",
+        "controle de qualidade, infraestrutura e movimentação de materiais."
+      ],
+      "answer": 0,
+      "gabarito": "A) Essas atividades compõem o fluxo operacional principal da cadeia logística, relacionadas diretamente a produção, movimentação e entrega.",
+      "distratores": "B) Mistura secundárias com primárias. C) Inclui compras e marketing que são secundárias. D) Suporte administrativo é secundária. E) Controle de qualidade e infraestrutura são secundárias."
+    },
+    {
+      "id": 2,
+      "day": "Dia 1",
+      "section": "Fundamentos da Logística",
+      "descriptor": "Identificar as funções específicas de sistemas logísticos de produção.",
+      "text": "No ambiente empresarial atual, diversos sistemas informatizados, como MRP, ERP, WMS e TMS, são utilizados para otimizar processos logísticos, cada um com funções específicas que contribuem para a eficiência operacional. Nesse contexto, o Manufacturing Resource Planning (MRP) é uma ferramenta de Planejamento de Recursos de Produção que alia a coordenação dos recursos com metas, como orçamento e tempo, de modo a ajudar as empresas a entregarem sucesso em suas ofertas.<br><br>Considerando o texto, uma função específica do MRP é:",
+      "options": [
+        "gerenciar o transporte e a distribuição de produtos acabados, garantindo a entrega eficiente.",
+        "calcular as demandas de materiais necessários na produção com base em previsões e pedidos.",
+        "controlar o armazenamento e a movimentação de mercadorias no armazém.",
+        "integrar os diversos departamentos da empresa, como finanças, recursos humanos e vendas.",
+        "planejar e programar as atividades de produção para atender à demanda de mercado."
+      ],
+      "answer": 1,
+      "gabarito": "B) O MRP é um sistema informatizado utilizado para calcular as necessidades de insumos, organizando o tempo, o orçamento e a entrega eficiente de produtos, auxiliando no controle de estoques e planejamento de recursos.",
+      "distratores": "A) Refere-se ao TMS. C) Descreve a função do WMS. D) Caracteriza o ERP. E) Relaciona-se ao PCP."
+    },
+    {
+      "id": 3,
+      "day": "Dia 1",
+      "section": "Fundamentos da Logística",
+      "descriptor": "Selecionar o sistema de informações adequado para planejar demandas, otimizar estoques e alinhar suprimentos.",
+      "text": "Uma fábrica de autopeças de grande porte enfrenta dificuldades para prever a demanda de componentes e planejar os pedidos de materiais necessários para sua linha de produção. A empresa tem registrado excesso de estoque de alguns itens e escassez de outros, resultando em atrasos e custos adicionais. Diante desse cenário, o gerente solicita ao técnico em logística que recomende um sistema de informações capaz de prever demandas para grandes quantidades, planejar aquisições e otimizar o uso de estoques, alinhando os suprimentos com as necessidades de produção.<br><br>O sistema de informações mais indicado para resolver os problemas de previsão e planejamento da demanda na empresa é:",
+      "options": [
+        "WMS.",
+        "ERP.",
+        "TMS.",
+        "APS.",
+        "QMS."
+      ],
+      "answer": 3,
+      "gabarito": "D) APS (Planejamento da Demanda de Suprimentos) é o sistema ideal para previsão de demandas e planejamento de aquisições, reduzindo excessos e escassez de estoque.",
+      "distratores": "A) WMS é para armazém. B) ERP integra processos mas não é especializado em previsão avançada. C) TMS é para transporte. E) QMS é para qualidade."
+    },
+    {
+      "id": 4,
+      "day": "Dia 1",
+      "section": "Fundamentos da Logística",
+      "descriptor": "Desafios e tendências da logística moderna.",
+      "text": "Uma empresa de equipamentos eletrônicos enfrenta dificuldades na gestão de seu centro de distribuição e no envio dos produtos. Atualmente, os processos de recebimento e expedição são manuais, o que provoca erros frequentes, atrasos na entrega e aumento dos custos operacionais. Além disso, a falta de integração entre o controle de estoques e a movimentação de entrega das mercadorias dificulta o rastreamento das cargas.<br><br>A solução mais adequada para melhorar a gestão logística dessa empresa pode ser alcançada por meio da implementação de:",
+      "options": [
+        "sistema ERP para integrar processos financeiros e administrativos.",
+        "planilhas no Excel para controlar entradas e saídas de produtos.",
+        "sistemas WMS e TMS para integrar a gestão de armazenagem e transporte.",
+        "sistema MRP para planejamento de materiais e controle de produção.",
+        "utilização de drones para agilizar a movimentação e a entrega de produtos."
+      ],
+      "answer": 2,
+      "gabarito": "C) Essa alternativa propõe a solução mais apropriada para integrar e automatizar os processos logísticos (Warehouse e Transport).",
+      "distratores": "A) ERP não oferece funcionalidades específicas para armazenagem/transporte. B) Excel não é automatizado/integrado. D) MRP é focado em materiais de produção. E) Drones não resolvem a integração sistêmica."
+    },
+    {
+      "id": 5,
+      "day": "Dia 1",
+      "section": "Fundamentos da Logística",
+      "descriptor": "Identificar práticas de logística aplicáveis aos princípios ESG.",
+      "text": "Uma matéria afirma que, se o setor de logística não investir em práticas ambientais, sociais e de governança, estará fadado à estagnação. Nesse contexto, imagine que você é um técnico em logística que participará da implementação de ações baseadas nos princípios de ESG em uma empresa paulista.<br><br>Assinale a alternativa que representa práticas adequadas para atender às demandas de ESG:",
+      "options": [
+        "Utilizar embalagens verdes de alto custo na logística reversa.",
+        "Cumprir o código de ética nos processos de compras e adotar políticas de combate à corrupção.",
+        "Organizar campanhas de descarte de resíduos com valor comercial.",
+        "Adotar práticas empresariais para corroborar com a lavagem de dinheiro.",
+        "Implementar programas de incentivo ao consumo entre os colaboradores."
+      ],
+      "answer": 1,
+      "gabarito": "B) Estabelecer códigos de ética nos processos de compras e o combate à corrupção representam práticas de governança ('G' do ESG).",
+      "distratores": "A) Alto custo inviabiliza. C) Reciclagem deve ocorrer mesmo sem valor comercial. D) Prática criminosa. E) Contradiz racionalização de recursos ambientais."
+    },
+    {
+      "id": 6,
+      "day": "Dia 2",
+      "section": "Planejamento e Organização de Estoques",
+      "descriptor": "Identificar estratégias para gestão eficiente de estoques em cenários reais.",
+      "text": "Uma loja de materiais de construção enfrenta dificuldades com a variação imprevisível da demanda por itens sazonais, como ferramentas para jardinagem e produtos de aquecimento. Durante o verão, o estoque de ferramentas para jardinagem é insuficiente. No inverno, ocorre o contrário.<br><br>A estratégia de administração de estoques mais eficaz para equilibrar a oferta e a demanda, reduzir custos e otimizar a satisfação do cliente é:",
+      "options": [
+        "manter estoques no nível máximo durante todo o ano para garantir que os produtos estejam sempre disponíveis.",
+        "utilizar estoques de segurança para atender às variações sazonais de demanda, evitando falta e excesso de produtos.",
+        "aplicar o lote econômico de compra para reduzir custos de aquisição e armazenagem.",
+        "implementar a estratégia Just in Time (JIT) para evitar estoques sazonais e receber produtos apenas quando necessário.",
+        "aumentar a rotatividade dos produtos críticos para evitar perdas por obsolescência."
+      ],
+      "answer": 1,
+      "gabarito": "B) Essa alternativa é a mais adequada, pois o estoque de segurança é uma estratégia eficiente para equilibrar oferta e demanda em períodos de sazonalidade.",
+      "distratores": "A) Aumenta os custos de armazenagem o ano todo. C) Não resolve o problema sazonal. D) JIT não atende bem às demandas sazonais inesperadas. E) Não aborda o problema das mudanças sazonais bruscas."
+    },
+    {
+      "id": 7,
+      "day": "Dia 2",
+      "section": "Planejamento e Organização de Estoques",
+      "descriptor": "Identificar uma etapa do fluxo de atividades em um centro de distribuição.",
+      "text": "Os centros de distribuição desempenham papel fundamental no fluxo logístico das empresas. Durante o processo, os produtos passam por diferentes etapas, desde o recebimento até a expedição. Uma dessas etapas é crucial para consolidar os itens de um pedido antes de serem preparados para transporte.<br><br>No fluxo típico de um CD, a etapa responsável pela consolidação dos itens do pedido (antes de seguir para a embalagem) é o(a):",
+      "options": [
+        "recebimento.",
+        "armazenamento.",
+        "expedição.",
+        "movimentação.",
+        "separação."
+      ],
+      "answer": 4,
+      "gabarito": "E) (Separação ou Picking) Nessa etapa, os produtos são organizados conforme os pedidos, consolidando os itens necessários antes do envio para embalagem e expedição.",
+      "distratores": "A) É o recebimento inicial do fornecedor. B) Apenas manutenção do inventário físico. C) A expedição envia os produtos, já consolidados. D) Movimentação é ampla e não se refere à montagem do pedido de cliente."
+    },
+    {
+      "id": 8,
+      "day": "Dia 2",
+      "section": "Planejamento e Organização de Estoques",
+      "descriptor": "Propor ações para melhorar o giro de estoque utilizando conceitos de gestão.",
+      "text": "Uma empresa varejista observou que seus produtos de maior demanda permanecem em estoque por longos períodos, resultando em custos elevados e redução de lucros. Após análise, identificou-se que a rotatividade dos produtos era baixa devido à ausência de práticas estruturadas de gestão de estoques.<br><br>Assinale a alternativa que traz ação que poderia ser aplicada para melhorar o giro de estoque da empresa.",
+      "options": [
+        "Ajustar os níveis de estoque para alinhar com a previsão de demanda.",
+        "Retirar do catálogo a venda de produtos com baixa saída.",
+        "Reduzir a variedade de produtos para minimizar o custo de estoque.",
+        "Aumentar o estoque de segurança sem comprometer a disponibilidade de produtos.",
+        "Otimizar o ciclo de produção para aumentar o tempo entre a fabricação e a entrega."
+      ],
+      "answer": 0,
+      "gabarito": "A) Alinhar estoques com previsões evita excesso ou falta de produtos, otimizando os recursos e fazendo o estoque girar de forma mais cadenciada.",
+      "distratores": "B) Faria a empresa perder mercado com itens vitais de nicho. C) Impacta em variedade comercial e indiretamente no giro. D) Aumentar o segurança resulta em menor taxa de giro. E) Aumentar este tempo piora a eficiência e diminui o giro de estoque geral."
+    },
+    {
+      "id": 9,
+      "day": "Dia 2",
+      "section": "Planejamento e Organização de Estoques",
+      "descriptor": "Políticas de inventário – Lote Econômico e Ponto de Pedido.",
+      "text": "Dentro das melhores práticas de Planejamento de Estoques de uma rede de supermercados, notou-se que o setor não conseguia dimensionar adequadamente a hora exata de pedir mais itens ao fornecedor, ocasionando frequentemente ruptura (falta de produto) ou excesso e perda de perecíveis.<br><br>Uma técnica recomendada para indicar o momento exato em que um novo pedido deve ser disparado, de forma a não zerar o estoque antes que a nova mercadoria chegue, é chamada de:",
+      "options": [
+        "Lote Econômico de Compras (LEC).",
+        "Just In Time (JIT).",
+        "Ponto de Pedido (PP).",
+        "Curva ABC.",
+        "Método PEPS."
+      ],
+      "answer": 2,
+      "gabarito": "C) Ponto de Pedido (PP). É a métrica que leva em conta a demanda diária e o tempo de ressuprimento (Lead Time) informando quando realizar um novo pedido sem faltar itens.",
+      "distratores": "O LEC (A) dita 'o quanto pedir', e não o 'quando pedir'. JIT (B) é arranjo sistêmico mais amplo de produção enxuta. Curva ABC (D) classifica importância de itens. PEPS (E) é método de controle contábil/movimentação."
+    },
+    {
+      "id": 10,
+      "day": "Dia 2",
+      "section": "Planejamento e Organização de Estoques",
+      "descriptor": "Avaliar custos associados à política de estoque.",
+      "text": "A gerência de logística do CD precisa repassar relatórios de controle de custos de estoque à diretoria. Esses custos geralmente são classificados em três grandes grupos: Custos de Pedido, Custos de Manutenção do Estoque (armazenagem) e Custos de Falta de Estoque.<br><br>É um exemplo claro de 'Custo de Manutenção de Estoque':",
+      "options": [
+        "A multa paga ao cliente pelo atraso na entrega de uma mercadoria não disponível.",
+        "Os impostos, os seguros, o custo de oportunidade do capital e o aluguel do espaço físico do armazém.",
+        "As despesas com frete pagas no recebimento da matéria-prima enviada pelo produtor.",
+        "O tempo gasto pelo setor de compras negociando contratos com os fornecedores e fazendo cotações.",
+        "Os custos oriundos da implementação de embalagens recicláveis no final do processo produtivo."
+      ],
+      "answer": 1,
+      "gabarito": "B) Estes são os custos clássicos de 'carrying costs' (manutenção do estoque físico presente no galpão), abrangendo risco e despesas financeiras com os produtos estáticos.",
+      "distratores": "A reflete o custo de falta. C e D ilustram custos ligados a Pedido/Aquisição de bens ao fornecedor. E é mais ligado a custos industriais de adequação e de rotinas sustentáveis do que armazenagem puramente em si."
+    }
+  ];
+
+  // ════════════════════════════════════════
+  // 2. STATE
+  // ════════════════════════════════════════
+  let STATE = {
+    current: 0,
+    answers: new Array(QUESTIONS.length).fill(null),
+    qTimes: new Array(QUESTIONS.length).fill(0),
+    startTime: null,
+    qStartTime: null,
+    totalSeconds: 0,
+    exitCount: 0,
+    timerInterval: null,
+    qTimerInterval: null,
+    isRunning: false,
+    pedOkGiven: new Array(QUESTIONS.length).fill(false)
+  };
+
+  // ════════════════════════════════════════
+  // 3. UTILS
+  // ════════════════════════════════════════
+  function fmtTime(s) {
+    let hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    return `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}`;
+  }
+  function fmtMin(s) {
+    let mm = Math.floor(s / 60), ss = s % 60;
+    return `${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}`;
+  }
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ════════════════════════════════════════
+  // 4. ANTI-CHEAT
+  // ════════════════════════════════════════
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    // Liberar acesso ao painel (Ctrl+M) em qualquer situação  
+    if (e.ctrlKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault(); toggleAdmin(); return;
+    }
+    if ((e.ctrlKey && (e.key === 'c' || e.key === 'v' || e.key === 'u' || e.key === 'a' || e.key === 's')) || e.altKey || e.key === 'F12' || e.key === 'F11') {
+        e.preventDefault();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) handleExit(); });
+  window.addEventListener('blur', () => { handleExit(); });
+  document.addEventListener('fullscreenchange', () => {
+    // If not admin panel being opened, check if exam is running and user left fullscreen
+    if (!document.fullscreenElement && STATE.isRunning && document.getElementById('admin-panel').style.display !== 'flex') {
+        handleExit();
+    }
+  });
+
+  function handleExit() {
+    if (!STATE.isRunning) return;
+    STATE.exitCount++;
+    document.getElementById('ui-exits').innerText = STATE.exitCount;
+    if (STATE.exitCount >= 3) {
+      STATE.isRunning = false;
+      showScreen('scr-block');
+      if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+    } else {
+      alert(`⚠️ ADVERTÊNCIA: Você perdeu o foco da tela da prova ou saiu do modo Tela Cheia!\nEssa é a sua notificação.\n\nRestam ${3 - STATE.exitCount} saídas permitidas.`);
+    }
+  }
+
+  // ════════════════════════════════════════
+  // 5. MOUSE IDLE
+  // ════════════════════════════════════════
+  let idleTimer;
+  function resetMouseIdle() {
+    if (!STATE.isRunning) return;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      let t = document.getElementById('ped-toast');
+      t.className = 'show yellow';
+      t.innerHTML = '🟡 Opa! Você parece inativo há 45 segundos. Retome o foco e cuidado com o limite de tempo da prova!';
+      setTimeout(() => t.className = '', 4500);
+    }, 45000);
+  }
+  window.addEventListener('mousemove', resetMouseIdle);
+
+  // ════════════════════════════════════════
+  // 6. TIMERS 
+  // ════════════════════════════════════════
+  function startTimers() {
+    STATE.startTime = new Date();
+    STATE.qStartTime = new Date();
+    STATE.timerInterval = setInterval(() => {
+      if(!STATE.isRunning) return;
+      STATE.totalSeconds++;
+      document.getElementById('ui-timer').innerText = fmtTime(STATE.totalSeconds);
+      
+      let answered = STATE.answers.filter(a => a !== null).length;
+      let avg = answered === 0 ? STATE.totalSeconds : Math.round(STATE.totalSeconds / answered);
+      document.getElementById('ui-avg-time').innerText = fmtMin(avg);
+      
+    }, 1000);
+    
+    // Q Progress bar
+    STATE.qTimerInterval = setInterval(() => {
+      if(!STATE.isRunning) return;
+      let elapsed = Math.round((new Date() - STATE.qStartTime) / 1000);
+      let pct = Math.min((elapsed / 180) * 100, 100);
+      let pb = document.getElementById('ui-progress');
+      pb.style.width = pct + '%';
+      
+      if (elapsed < 60) pb.style.backgroundColor = 'var(--teal)';
+      else if (elapsed < 90) pb.style.backgroundColor = 'var(--gold)';
+      else pb.style.backgroundColor = 'var(--red)';
+      
+    }, 1000);
+    
+    startPedagogicalWatch();
+  }
+  
+  function saveQTime() {
+    if (STATE.qStartTime) {
+      let passed = Math.round((new Date() - STATE.qStartTime) / 1000);
+      STATE.qTimes[STATE.current] += passed;
+      STATE.qStartTime = new Date();
+    }
+  }
+
+  // ════════════════════════════════════════
+  // 7. BUILD UI
+  // ════════════════════════════════════════
+  function initUI() {
+    document.getElementById('ui-tot-q').innerText = QUESTIONS.length;
+    document.getElementById('ui-tot-m').innerText = QUESTIONS.length * 3;
+    document.querySelectorAll('.ui-tot-q-class').forEach(el => el.innerText = QUESTIONS.length);
+    document.getElementById('ui-exits').innerText = STATE.exitCount;
+    STATE.answers = new Array(QUESTIONS.length).fill(null);
+    STATE.qTimes = new Array(QUESTIONS.length).fill(0);
+    STATE.pedOkGiven = new Array(QUESTIONS.length).fill(false);
+  }
+
+  function buildGrid() {
+    let html = '';
+    QUESTIONS.forEach((q, i) => {
+      let status = '';
+      if (STATE.answers[i] !== null) status = 'answered';
+      if (i === STATE.current) status += ' active';
+      let cColor = q.day === 'Dia 1' ? 'var(--navy)' : 'var(--teal)';
+      html += `<button class="q-btn ${status}" style="border-bottom: 4px solid ${cColor};" onclick="goTo(${i})">${i+1}</button>`;
+    });
+    document.getElementById('ui-grid').innerHTML = html;
+  }
+
+  function renderQuestion() {
+    let q = QUESTIONS[STATE.current];
+    document.getElementById('ui-cur-q').innerText = STATE.current + 1;
+    document.getElementById('ui-q-num').innerText = STATE.current + 1;
+    document.getElementById('ui-q-tag').innerText = `${q.day} • ${q.section}`;
+    document.getElementById('ui-q-text').innerHTML = q.text;
+    
+    let opts = '';
+    let letters = ['A','B','C','D','E'];
+    q.options.forEach((opt, idx) => {
+      let selClass = STATE.answers[STATE.current] === idx ? 'selected' : '';
+      opts += `
+        <div class="option ${selClass}" onclick="selectOp(${idx})">
+          <div class="opt-letter">${letters[idx]}</div>
+          <div>${opt}</div>
+        </div>
+      `;
+    });
+    document.getElementById('ui-q-opts').innerHTML = opts;
+    
+    document.getElementById('btn-prev').disabled = STATE.current === 0;
+    document.getElementById('btn-next').disabled = STATE.current === QUESTIONS.length - 1;
+    
+    buildGrid();
+  }
+
+  function goTo(idx) {
+    saveQTime();
+    
+    // Check for OK pedagogical message when leaving a question (only if they actually answered it and spent less than 90s total on it)
+    let elaps = STATE.qTimes[STATE.current];
+    if (STATE.answers[STATE.current] !== null && elaps < 90 && elaps > 10 && !STATE.pedOkGiven[STATE.current]) {
+       showPedToast('ok');
+       STATE.pedOkGiven[STATE.current] = true;
+    }
+    
+    STATE.current = idx;
+    renderQuestion();
+  }
+
+  function navQ(dir) {
+    let n = STATE.current + dir;
+    if (n >= 0 && n < QUESTIONS.length) goTo(n);
+  }
+
+  function selectOp(idx) {
+    STATE.answers[STATE.current] = idx;
+    renderQuestion();
+  }
+
+  // ════════════════════════════════════════
+  // 8. SUBMIT & RESULTS
+  // ════════════════════════════════════════
+  function finishExam() {
+    let ansCount = STATE.answers.filter(a => a !== null).length;
+    if (ansCount < QUESTIONS.length) {
+      if (!confirm(`Você só respondeu ${ansCount} das ${QUESTIONS.length} questões. Tem certeza que deseja enviar a prova assim mesmo e registrar as brancas como erro?`)) return;
+    } else {
+      if (!confirm("Confirmar a entrega oficial da Avaliação Paulista?")) return;
+    }
+    
+    saveQTime();
+    clearInterval(STATE.timerInterval);
+    clearInterval(STATE.qTimerInterval);
+    STATE.isRunning = false;
+    
+    if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+    
+    // Calc results
+    let ok = 0, err = 0, blk = 0;
+    let worstI = 0, worstT = -1;
+    
+    let lstHtml = '';
+    
+    for(let i=0; i<QUESTIONS.length; i++) {
+        let q = QUESTIONS[i];
+        let a = STATE.answers[i];
+        let isCorrect = a === q.answer;
+        
+        if (a === null) blk++;
+        else if (isCorrect) ok++;
+        else err++;
+        
+        if (STATE.qTimes[i] > worstT) { worstT = STATE.qTimes[i]; worstI = i; }
+        
+        let bdgClass = isCorrect ? 'badge-correct' : (a === null ? '' : 'badge-wrong');
+        let bdgText = isCorrect ? 'ACERTO' : (a === null ? 'BRANCO' : 'ERRO');
+        let lts = ['A','B','C','D','E'];
+        let ansTxt = a !== null ? `(${lts[a]}) ${q.options[a]}` : 'Nenhuma alternativa selecionada.';
+        
+        lstHtml += `
+          <div class="res-item">
+            <div class="res-item-head" onclick="this.nextElementSibling.classList.toggle('open')">
+              <div><strong>Q${i+1}</strong> - ${q.descriptor}</div>
+              <div class="res-badge ${bdgClass}">${bdgText}</div>
+            </div>
+            <div class="res-item-body">
+              <p><strong>Resposta do Aluno:</strong> ${ansTxt}</p>
+              <div class="just-box">
+                <h4>Gabarito e Justificativa Oficiais</h4>
+                <p><strong>Correta:</strong> ${q.gabarito}</p>
+                <p style="margin-top:10px; font-size:0.9rem; color:#666;"><strong>Por que as outras não estão corretas?</strong><br>${q.distratores}</p>
+                <p style="margin-top:10px; font-size:0.8rem; font-family:monospace; opacity:0.6">Tempo alocado pelo aluno: ${fmtMin(STATE.qTimes[i])}</p>
+              </div>
+            </div>
+          </div>
+        `;
+    }
+    
+    document.getElementById('ui-score').innerText = Math.round((ok/QUESTIONS.length)*100) + '%';
+    document.getElementById('ui-res-ok').innerText = ok;
+    document.getElementById('ui-res-err').innerText = err;
+    document.getElementById('ui-res-blk').innerText = blk;
+    document.getElementById('ui-res-time').innerText = fmtTime(STATE.totalSeconds);
+    document.getElementById('ui-res-avg').innerText = fmtMin(Math.round(STATE.totalSeconds / QUESTIONS.length));
+    document.getElementById('ui-res-slow').innerText = `Q${worstI+1} (${fmtMin(worstT)})`;
+    document.getElementById('ui-res-list').innerHTML = lstHtml;
+    
+    showScreen('scr-results');
+  }
+
+  // ════════════════════════════════════════
+  // 9. START BUTTON
+  // ════════════════════════════════════════
+  function startExam(forceFullScreen) {
+    if (forceFullScreen) {
+      let de = document.documentElement;
+      if (de.requestFullscreen) de.requestFullscreen();
+      else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+      else if (de.msRequestFullscreen) de.msRequestFullscreen();
+    }
+    
+    initUI();
+    renderQuestion();
+    startTimers();
+    STATE.isRunning = true;
+    showScreen('scr-exam');
+    resetMouseIdle();
+  }
+
+  // ════════════════════════════════════════
+  // 10. ADMIN PANEL
+  // ════════════════════════════════════════
+  function toggleAdmin() {
+    let p = document.getElementById('admin-panel');
+    let isHidden = p.style.display === 'none' || p.style.display === '';
+    
+    if (isHidden) {
+      // Exit fullscreen if running so we can see the prompt / save file cleanly
+      if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+      buildDelList();
+      p.style.display = 'flex';
+      setTimeout(() => { document.querySelector('.admin-card').style.transform = 'scale(1)'; }, 10);
+    } else {
+      p.style.display = 'none';
+      if (STATE.isRunning) {
+         // Return to fullscreen immediately when panel is closed during the exam
+         let de = document.documentElement;
+         if (de.requestFullscreen) de.requestFullscreen().catch(()=>{});
+      }
+    }
+  }
+
+  function switchTab(num) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.className = (i === num-1) ? 'tab-btn active' : 'tab-btn');
+    document.querySelectorAll('.tab-content').forEach((c, i) => c.className = (i === num-1) ? 'tab-content active' : 'tab-content');
+    document.getElementById('admin-foot-1').style.display = num === 1 ? 'flex' : 'none';
+    document.getElementById('admin-foot-2').style.display = num === 2 ? 'flex' : 'none';
+  }
+
+  function buildDelList() {
+    let h = '';
+    QUESTIONS.forEach((q, i) => {
+      let col = q.day === 'Dia 1' ? 'var(--navy)' : 'var(--teal)';
+      h += `
+        <div class="q-row">
+          <input type="checkbox" class="del-chk" data-idx="${i}" onchange="this.parentElement.classList.toggle('deleted', this.checked); updatePanelCount();">
+          <strong style="width: 30px;">${i+1}</strong>
+          <span class="q-row-tag" style="background:${col};">${q.day}</span>
+          <span style="font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${q.descriptor}</span>
+        </div>
+      `;
+    });
+    document.getElementById('admin-q-list').innerHTML = h;
+    updatePanelCount();
+  }
+
+  function updatePanelCount() {
+    let dels = Array.from(document.querySelectorAll('.del-chk:checked')).length;
+    let span = document.getElementById('preview-text');
+    if (dels > 0) {
+      span.innerHTML = `⚠️ <b>${dels}</b> questão(ões) removidas. O HTML será gerado contendo ${QUESTIONS.length - dels} questões.`;
+      span.style.color = 'var(--red)';
+    } else {
+      span.innerHTML = `Sua avaliação tem as tradicionais <b>${QUESTIONS.length}</b> questões no array principal originais.`;
+      span.style.color = '#666';
+    }
+  }
+
+  function generateNewHtml() {
+    let dels = Array.from(document.querySelectorAll('.del-chk:checked')).map(c => parseInt(c.dataset.idx));
+    if (dels.length >= QUESTIONS.length) return alert('Você não pode excluir todas as questões!');
+    
+    // Close panel First so it is NOT visible in the copied innerHTML
+    document.getElementById('admin-panel').style.display = 'none';
+    
+    // Create new questions array
+    let newQ = QUESTIONS.filter((_, i) => !dels.includes(i));
+    newQ.forEach((q, i) => q.id = i+1); // renumber to keep consistency
+    
+    // Clone document exactly how it is 
+    let clone = document.documentElement.cloneNode(true);
+    
+    // Update scripts
+    let s = clone.querySelector('#exam-data').innerHTML;
+    let serializedNewQ = JSON.stringify(newQ, null, 6);
+    // Be careful swapping out the literal Questions array block for the new one stringified
+    s = s.replace(/let QUESTIONS = \[[\s\S]*?\];/, `let QUESTIONS = ${serializedNewQ};`);
+    clone.querySelector('#exam-data').innerHTML = s;
+    
+    // Update embedded messages
+    let mw = document.getElementById('msg-warn').value;
+    let md = document.getElementById('msg-danger').value;
+    let mo = document.getElementById('msg-ok').value;
+    
+    clone.querySelector('#msg-warn').innerHTML = mw;
+    clone.querySelector('#msg-danger').innerHTML = md;
+    clone.querySelector('#msg-ok').innerHTML = mo;
+    
+    // Cleanup generated UI (put it back directly on the start screen state)
+    clone.querySelector('#scr-exam').classList.remove('active');
+    clone.querySelector('#scr-block').classList.remove('active');
+    clone.querySelector('#scr-results').classList.remove('active');
+    clone.querySelector('#scr-start').classList.add('active');
+    // Ensure admin checks reset
+    clone.querySelectorAll('.del-chk').forEach(c => { c.checked = false; c.parentElement.classList.remove('deleted'); });
+    clone.querySelectorAll('.tab-btn')[0].click(); // Tab 1
+    
+    let htmlStr = "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n" + clone.innerHTML + "\n</html>";
+    
+    let blob = new Blob([htmlStr], {type: 'text/html;charset=utf-8'});
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `prova_paulista_modificada_${newQ.length}Q.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    
+    alert(`Arquivo SPA 'prova_paulista_modificada_${newQ.length}Q.html' baixado com sucesso! (${newQ.length} questões restantes)`);
+    // After everything, put the panel back up or leave it down, up to you.
+  }
+
+  function addEmoji(id, emo) {
+    let el = document.getElementById(id);
+    let start = el.selectionStart;
+    let v = el.value;
+    el.value = v.substring(0, start) + emo + v.substring(el.selectionEnd);
+    el.focus();
+    el.setSelectionRange(start + emo.length, start + emo.length);
+  }
+
+  // ════════════════════════════════════════
+  // 11. PEDAGOGICAL TIMER
+  // ════════════════════════════════════════
+  const PED_WARN_SEC = 90;
+  const PED_DANGER_SEC = 150;
+  
+  function startPedagogicalWatch() {
+    setInterval(() => {
+      if (!STATE.isRunning || !document.getElementById('ped-toggle').checked) return;
+      if (!STATE.qStartTime) return;
+      
+      let elaps = Math.round((new Date() - STATE.qStartTime) / 1000);
+      let t = document.getElementById('ped-toast');
+      
+      if (elaps === PED_WARN_SEC) {
+         showPedToast('warn');
+      } else if (elaps === PED_DANGER_SEC) {
+         showPedToast('danger');
+      }
+    }, 1000);
+  }
+
+  function showPedToast(type) {
+    if (!document.getElementById('ped-toggle').checked) return;
+    
+    let t = document.getElementById('ped-toast');
+    let html = '';
+    let cls = '';
+    
+    if (type === 'warn') {
+      cls = 'yellow';
+      html = document.getElementById('msg-warn').value || 'Atenção ao tempo!';
+    } else if (type === 'danger') {
+      cls = 'red';
+      html = document.getElementById('msg-danger').value || 'Tempo esgotando!';
+    } else if (type === 'ok') {
+      cls = 'green';
+      html = document.getElementById('msg-ok').value || 'Ótimo ritmo!';
+    }
+    
+    t.className = `show ${cls}`;
+    t.innerHTML = html.replace(/\n/g, '<br>');
+    
+    // Limpa a visibilidade dps de 4.5 segundos
+    setTimeout(() => { if (t.className.includes(cls)) t.className = ''; }, 4500);
+  }
+
+  initUI();
+  </script>
+</body>
+</html>
